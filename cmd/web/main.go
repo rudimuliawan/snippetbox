@@ -6,18 +6,19 @@ import (
 	"html/template"
 	"log"
 	"log/slog"
-	"net/http"
 	"os"
 	"time"
 
 	"github.com/alexedwards/scs/mysqlstore"
 	"github.com/alexedwards/scs/v2"
+	"github.com/gin-gonic/gin"
 	"github.com/go-playground/form/v4"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
 
 type application struct {
+	router         *gin.Engine
 	logger         *slog.Logger
 	snippets       *models.SnippetModel
 	templateCache  map[string]*template.Template
@@ -49,7 +50,10 @@ func main() {
 	sessionManager.Store = mysqlstore.New(db)
 	sessionManager.Lifetime = 12 * time.Hour
 
+	router := gin.Default()
+
 	app := &application{
+		router:         router,
 		logger:         logger,
 		snippets:       &models.SnippetModel{DB: db},
 		templateCache:  templateCache,
@@ -59,8 +63,11 @@ func main() {
 
 	app.logger.Info("Starting server", "addr", *addr)
 
-	err = http.ListenAndServe(*addr, app.routes())
-	log.Fatal(err)
+	app.RegisterRoutes()
+	err = app.router.Run(*addr)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
 
 func openDB(dsn string) (*sql.DB, error) {

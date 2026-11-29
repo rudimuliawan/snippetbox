@@ -2,23 +2,17 @@ package main
 
 import (
 	"net/http"
-
-	"github.com/justinas/alice"
 )
 
-func (app *application) routes() http.Handler {
-	mux := http.ServeMux{}
+func (app *application) RegisterRoutes() {
+	app.router.Use(commonHeaders())
+	app.router.Use(app.logRequest())
 
-	fileServer := http.FileServer(http.Dir("./assets/static"))
-	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
+	app.router.StaticFS("/static", http.Dir("./assets/static"))
+	app.router.GET("/", app.home)
 
-	dynamic := alice.New(app.sessionManager.LoadAndSave)
-	mux.Handle("GET /{$}", dynamic.ThenFunc(app.home))
-	mux.Handle("GET /snippet/view/{id}", dynamic.ThenFunc(app.snippetView))
-	mux.Handle("GET /snippet/create", dynamic.ThenFunc(app.snippetCreate))
-	mux.Handle("POST /snippet/create", dynamic.ThenFunc(app.snippetCreatePost))
-
-	standard := alice.New(app.recoverPanic, app.logRequest, commonHeaders)
-
-	return standard.Then(&mux)
+	snippetsRouter := app.router.Group("/snippets")
+	snippetsRouter.GET("/view/:id", app.snippetView)
+	snippetsRouter.GET("/create", app.snippetCreate)
+	snippetsRouter.POST("/create", app.snippetCreatePost)
 }

@@ -2,46 +2,47 @@ package main
 
 import (
 	"fmt"
-	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
-func commonHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy",
+func commonHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Writer.Header().Set("Content-Security-Policy",
 			"default-src 'self'; style-src 'self' fonts.googleapis.com; font-src fonts.gstatic.com")
-		w.Header().Set("Referrer-Policy", "origin-when-cross-origin")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("X-XSS-Protection", "0")
+		c.Writer.Header().Set("Referrer-Policy", "origin-when-cross-origin")
+		c.Writer.Header().Set("X-Frame-Options", "DENY")
+		c.Writer.Header().Set("X-XSS-Protection", "0")
 
-		next.ServeHTTP(w, r)
-	})
+		c.Next()
+	}
 }
 
-func (app *application) logRequest(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func (app *application) logRequest() gin.HandlerFunc {
+	return func(c *gin.Context) {
 		var (
-			ip     = r.RemoteAddr
-			proto  = r.Proto
-			uri    = r.URL.RequestURI()
-			method = r.Method
+			ip     = c.Request.RemoteAddr
+			proto  = c.Request.Proto
+			uri    = c.Request.URL.RequestURI()
+			method = c.Request.Method
 		)
 
 		app.logger.Info("received request", "ip", ip, "proto", proto, "uri", uri, "method", method)
-		next.ServeHTTP(w, r)
-	})
+		c.Next()
+	}
 }
 
-func (app *application) recoverPanic(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func (app *application) recoverPanic() gin.HandlerFunc {
+	return func(c *gin.Context) {
 		defer func() {
 			pv := recover()
 
 			if pv != nil {
-				w.Header().Set("Connection", "close")
-				app.serverError(w, r, fmt.Errorf("%v", pv))
+				c.Writer.Header().Set("Connection", "close")
+				app.serverError(c.Writer, c.Request, fmt.Errorf("%v", pv))
 			}
 		}()
 
-		next.ServeHTTP(w, r)
-	})
+		c.Next()
+	}
 }
