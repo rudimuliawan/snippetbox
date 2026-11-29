@@ -27,7 +27,7 @@ func (app *application) home(c *gin.Context) {
 
 	data := app.newTemplateData()
 	data.Snippets = snippets
-	err = app.render(c.Writer, c.Request, http.StatusOK, "home.tmpl", data)
+	err = app.render(c, http.StatusOK, "home.tmpl", data)
 	if err != nil {
 		app.serverError(c, err)
 	}
@@ -53,7 +53,7 @@ func (app *application) snippetView(c *gin.Context) {
 
 	data := app.newTemplateData()
 	data.Snippet = snippet
-	err = app.render(c.Writer, c.Request, http.StatusOK, "view.tmpl", data)
+	err = app.render(c, http.StatusOK, "view.tmpl", data)
 	if err != nil {
 		app.serverError(c, err)
 	}
@@ -65,7 +65,7 @@ func (app *application) snippetCreate(c *gin.Context) {
 		Expires: 365,
 	}
 
-	err := app.render(c.Writer, c.Request, http.StatusOK, "create.tmpl", data)
+	err := app.render(c, http.StatusOK, "create.tmpl", data)
 	if err != nil {
 		app.serverError(c, err)
 	}
@@ -89,7 +89,7 @@ func (app *application) snippetCreatePost(c *gin.Context) {
 		data := app.newTemplateData()
 		data.Form = form
 
-		err = app.render(c.Writer, c.Request, http.StatusUnprocessableEntity, "create.tmpl", data)
+		err = app.render(c, http.StatusUnprocessableEntity, "create.tmpl", data)
 		if err != nil {
 			app.serverError(c, err)
 		}
