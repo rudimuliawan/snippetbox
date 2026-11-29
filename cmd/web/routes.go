@@ -5,6 +5,7 @@ import (
 )
 
 func (app *application) RegisterRoutes() {
+	app.router.Use(app.recoverPanic())
 	app.router.Use(commonHeaders())
 	app.router.Use(app.logRequest())
 
