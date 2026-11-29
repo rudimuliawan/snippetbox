@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 	"html/template"
-	"net/http"
 	"path/filepath"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
 
@@ -60,13 +60,13 @@ func newTemplateCache() (map[string]*template.Template, error) {
 	return cache, nil
 }
 
-func (app *application) render(w http.ResponseWriter, r *http.Request, status int, page string, data templateData) error {
+func (app *application) render(c *gin.Context, status int, page string, data templateData) error {
 	ts, ok := app.templateCache[page]
 	if !ok {
 		return fmt.Errorf("the template %s does not exist in the cache", page)
 	}
 
-	w.WriteHeader(status)
+	c.Writer.WriteHeader(status)
 
-	return ts.ExecuteTemplate(w, "base", data)
+	return ts.ExecuteTemplate(c.Writer, "base", data)
 }

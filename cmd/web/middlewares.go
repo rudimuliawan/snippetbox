@@ -39,7 +39,7 @@ func (app *application) recoverPanic() gin.HandlerFunc {
 
 			if pv != nil {
 				c.Writer.Header().Set("Connection", "close")
-				app.serverError(c.Writer, c.Request, fmt.Errorf("%v", pv))
+				app.serverError(c, fmt.Errorf("%v", pv))
 			}
 		}()
 
