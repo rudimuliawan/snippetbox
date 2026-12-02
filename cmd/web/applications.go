@@ -13,7 +13,6 @@ import (
 
 	"github.com/alexedwards/scs/mysqlstore"
 	"github.com/alexedwards/scs/v2"
-	"github.com/go-playground/form/v4"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
 
@@ -34,7 +33,6 @@ func openDB(dsn string) (*sql.DB, error) {
 type application struct {
 	logger         *slog.Logger
 	snippets       *models.SnippetModel
-	formDecoder    *form.Decoder
 	sessionManager *scs.SessionManager
 	config         config
 }
@@ -49,7 +47,6 @@ func newApplication(cfg config, logger *slog.Logger, db *sql.DB) (*application, 
 		logger:         logger,
 		snippets:       &models.SnippetModel{DB: db},
 		sessionManager: sessionManager,
-		formDecoder:    form.NewDecoder(),
 	}
 
 	return app, nil
