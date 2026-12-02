@@ -1,11 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"html/template"
 	"path/filepath"
 	"time"
 
+	"github.com/gin-contrib/multitemplate"
 	"github.com/gin-gonic/gin"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
@@ -26,47 +26,32 @@ var functions = template.FuncMap{
 	"humanDate": humanDate,
 }
 
-func newTemplateCache() (map[string]*template.Template, error) {
-	cache := map[string]*template.Template{}
+func newTemplateRenderer() (multitemplate.Renderer, error) {
+	r := multitemplate.NewRenderer()
 
+	base := "./assets/html/base.tmpl"
 	pages, err := filepath.Glob("./assets/html/pages/*.tmpl")
 	if err != nil {
 		return nil, err
 	}
 
-	for _, page := range pages {
-		name := filepath.Base(page)
-
-		ts, err := template.New(name).Funcs(functions).ParseFiles("./assets/html/base.tmpl")
-		if err != nil {
-			return nil, err
-		}
-
-		ts, err = ts.ParseGlob("./assets/html/partials/*.tmpl")
-		if err != nil {
-			return nil, err
-		}
-
-		ts, err = ts.ParseFiles(page)
-		if err != nil {
-			return nil, err
-		}
-
-		ts.Funcs(functions)
-
-		cache[name] = ts
+	partials, err := filepath.Glob("./assets/html/partials/*.tmpl")
+	if err != nil {
+		return nil, err
 	}
 
-	return cache, nil
+	for _, page := range pages {
+		files := []string{base}
+		files = append(files, partials...)
+		files = append(files, page)
+
+		name := filepath.Base(page)
+		r.AddFromFilesFuncs(name, functions, files...)
+	}
+
+	return r, nil
 }
 
-func (app *application) render(c *gin.Context, status int, page string, data templateData) error {
-	ts, ok := app.templateCache[page]
-	if !ok {
-		return fmt.Errorf("the template %s does not exist in the cache", page)
-	}
-
-	c.Writer.WriteHeader(status)
-
-	return ts.ExecuteTemplate(c.Writer, "base", data)
+func (app *application) render(c *gin.Context, status int, page string, data templateData) {
+	c.HTML(status, page, data)
 }

@@ -2,18 +2,29 @@ package main
 
 import (
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
-func (app *application) RegisterRoutes() {
-	app.router.Use(app.recoverPanic())
-	app.router.Use(commonHeaders())
-	app.router.Use(app.logRequest())
+func (app *application) router() (http.Handler, error) {
+	router := gin.New()
 
-	app.router.StaticFS("/static", http.Dir("./assets/static"))
-	app.router.GET("/", app.home)
+	renderer, err := newTemplateRenderer()
+	if err != nil {
+		return nil, err
+	}
+	router.HTMLRender = renderer
 
-	snippetsRouter := app.router.Group("/snippets")
-	snippetsRouter.GET("/view/:id", app.snippetView)
-	snippetsRouter.GET("/create", app.snippetCreate)
-	snippetsRouter.POST("/create", app.snippetCreatePost)
+	_ = router.SetTrustedProxies(nil)
+	router.Use(app.recoverPanic(), app.logRequest(), commonHeaders())
+
+	router.StaticFS("/static", http.Dir("./assets/static"))
+	router.GET("/", app.home)
+
+	snippets := router.Group("/snippets")
+	snippets.GET("/view/:id", app.snippetView)
+	snippets.GET("/create", app.snippetCreate)
+	snippets.POST("/create", app.snippetCreatePost)
+
+	return router, nil
 }

@@ -1,16 +1,18 @@
 package main
 
 import (
+	"context"
 	"database/sql"
-	"html/template"
-	"log"
+	"errors"
 	"log/slog"
+	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/alexedwards/scs/mysqlstore"
 	"github.com/alexedwards/scs/v2"
-	"github.com/gin-gonic/gin"
 	"github.com/go-playground/form/v4"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
@@ -30,49 +32,70 @@ func openDB(dsn string) (*sql.DB, error) {
 }
 
 type application struct {
-	router         *gin.Engine
 	logger         *slog.Logger
 	snippets       *models.SnippetModel
-	templateCache  map[string]*template.Template
 	formDecoder    *form.Decoder
 	sessionManager *scs.SessionManager
 	config         config
 }
 
-func (app *application) Run() {
-	app.loadConfigs()
-
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	
-	db, err := openDB(string(app.config.dsn))
-	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(1)
-	}
-
-	templateCache, err := newTemplateCache()
-	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(1)
-	}
-
+func newApplication(cfg config, logger *slog.Logger, db *sql.DB) (*application, error) {
 	sessionManager := scs.New()
 	sessionManager.Store = mysqlstore.New(db)
 	sessionManager.Lifetime = 12 * time.Hour
 
-	router := gin.Default()
-	app.router = router
-	app.logger = logger
-	app.snippets = &models.SnippetModel{DB: db}
-	app.templateCache = templateCache
-	app.formDecoder = form.NewDecoder()
-	app.sessionManager = sessionManager
-
-	app.logger.Info("Starting server", "addr", app.config.address)
-
-	app.RegisterRoutes()
-	err = app.router.Run(app.config.address)
-	if err != nil {
-		log.Fatal(err)
+	app := &application{
+		config:         cfg,
+		logger:         logger,
+		snippets:       &models.SnippetModel{DB: db},
+		sessionManager: sessionManager,
+		formDecoder:    form.NewDecoder(),
 	}
+
+	return app, nil
+}
+
+func (app *application) serve() error {
+	router, err := app.router()
+	if err != nil {
+		return err
+	}
+
+	srv := &http.Server{
+		Addr:         app.config.address,
+		Handler:      router,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
+		ErrorLog:     slog.NewLogLogger(app.logger.Handler(), slog.LevelError),
+	}
+
+	shutdownErr := make(chan error, 1)
+
+	go func() {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		<-ctx.Done()
+
+		app.logger.Info("shutting down server")
+
+		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		shutdownErr <- srv.Shutdown(sctx)
+	}()
+
+	app.logger.Info("starting server", "addr", srv.Addr)
+
+	err = srv.ListenAndServe()
+	if !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+
+	err = <-shutdownErr
+	if err != nil {
+		return err
+	}
+
+	app.logger.Info("server stopped")
+	return nil
 }

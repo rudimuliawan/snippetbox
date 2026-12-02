@@ -14,7 +14,7 @@ import (
 type SnippetCreateForm struct {
 	Title                string `form:"title"`
 	Content              string `form:"content"`
-	Expires              int    `form:"expires"`
+	Expires              int    `form:"expires,default=365"`
 	validators.Validator `form:"-"`
 }
 
@@ -27,10 +27,7 @@ func (app *application) home(c *gin.Context) {
 
 	data := app.newTemplateData()
 	data.Snippets = snippets
-	err = app.render(c, http.StatusOK, "home.tmpl", data)
-	if err != nil {
-		app.serverError(c, err)
-	}
+	app.render(c, http.StatusOK, "home.tmpl", data)
 }
 
 func (app *application) snippetView(c *gin.Context) {
@@ -53,10 +50,7 @@ func (app *application) snippetView(c *gin.Context) {
 
 	data := app.newTemplateData()
 	data.Snippet = snippet
-	err = app.render(c, http.StatusOK, "view.tmpl", data)
-	if err != nil {
-		app.serverError(c, err)
-	}
+	app.render(c, http.StatusOK, "view.tmpl", data)
 }
 
 func (app *application) snippetCreate(c *gin.Context) {
@@ -65,16 +59,13 @@ func (app *application) snippetCreate(c *gin.Context) {
 		Expires: 365,
 	}
 
-	err := app.render(c, http.StatusOK, "create.tmpl", data)
-	if err != nil {
-		app.serverError(c, err)
-	}
+	app.render(c, http.StatusOK, "create.tmpl", data)
 }
 
 func (app *application) snippetCreatePost(c *gin.Context) {
 	var form SnippetCreateForm
 
-	err := app.decodePostForm(c.Request, &form)
+	err := c.ShouldBind(&form)
 	if err != nil {
 		app.clientError(c, http.StatusBadRequest)
 		return
@@ -89,10 +80,7 @@ func (app *application) snippetCreatePost(c *gin.Context) {
 		data := app.newTemplateData()
 		data.Form = form
 
-		err = app.render(c, http.StatusUnprocessableEntity, "create.tmpl", data)
-		if err != nil {
-			app.serverError(c, err)
-		}
+		app.render(c, http.StatusUnprocessableEntity, "create.tmpl", data)
 		return
 	}
 
@@ -101,8 +89,6 @@ func (app *application) snippetCreatePost(c *gin.Context) {
 		app.serverError(c, err)
 		return
 	}
-
-	app.sessionManager.Put(c.Request.Context(), "flash", "Snippet created")
 
 	c.Redirect(http.StatusSeeOther, fmt.Sprintf("/snippets/view/%d", id))
 }

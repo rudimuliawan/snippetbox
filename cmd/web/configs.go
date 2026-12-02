@@ -7,13 +7,13 @@ type config struct {
 	dsn     Secret
 }
 
-func (app *application) loadConfigs() {
+func loadConfig() config {
 	addr := flag.String("addr", ":4000", "HTTP network address")
 	dsn := flag.String("dsn", "", "Database connection string")
 
 	flag.Parse()
 
-	app.config = config{
+	return config{
 		address: *addr,
 		dsn:     Secret(*dsn),
 	}
