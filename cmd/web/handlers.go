@@ -48,8 +48,14 @@ func (app *application) snippetView(c *gin.Context) {
 		return
 	}
 
+	flash, err := c.Cookie("flash")
+	if err == nil {
+		c.SetCookie("flash", "", -1, "/", "", false, true)
+	}
+
 	data := app.newTemplateData()
 	data.Snippet = snippet
+	data.Flash = flash
 	app.render(c, http.StatusOK, "view.tmpl", data)
 }
 
@@ -89,6 +95,9 @@ func (app *application) snippetCreatePost(c *gin.Context) {
 		app.serverError(c, err)
 		return
 	}
+
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("flash", "Snippet successfully created!", 30, "/", "", false, true)
 
 	c.Redirect(http.StatusSeeOther, fmt.Sprintf("/snippets/view/%d", id))
 }
