@@ -25,10 +25,12 @@ func (app *application) logRequest() gin.HandlerFunc {
 			proto  = c.Request.Proto
 			uri    = c.Request.URL.RequestURI()
 			method = c.Request.Method
+			status = c.Writer.Status()
 		)
 
-		app.logger.Info("received request", "ip", ip, "proto", proto, "uri", uri, "method", method)
 		c.Next()
+		app.logger.Info("received request", "ip", ip, "proto", proto,
+			"uri", uri, "method", method, "status", status)
 	}
 }
 

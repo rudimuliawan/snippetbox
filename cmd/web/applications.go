@@ -11,8 +11,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/alexedwards/scs/mysqlstore"
-	"github.com/alexedwards/scs/v2"
 	"github.com/rudimuliawan/snippetbox/internal/models"
 )
 
@@ -24,6 +22,7 @@ func openDB(dsn string) (*sql.DB, error) {
 
 	err = db.Ping()
 	if err != nil {
+		db.Close()
 		return nil, err
 	}
 
@@ -31,22 +30,16 @@ func openDB(dsn string) (*sql.DB, error) {
 }
 
 type application struct {
-	logger         *slog.Logger
-	snippets       *models.SnippetModel
-	sessionManager *scs.SessionManager
-	config         config
+	logger   *slog.Logger
+	snippets *models.SnippetModel
+	config   config
 }
 
 func newApplication(cfg config, logger *slog.Logger, db *sql.DB) (*application, error) {
-	sessionManager := scs.New()
-	sessionManager.Store = mysqlstore.New(db)
-	sessionManager.Lifetime = 12 * time.Hour
-
 	app := &application{
-		config:         cfg,
-		logger:         logger,
-		snippets:       &models.SnippetModel{DB: db},
-		sessionManager: sessionManager,
+		config:   cfg,
+		logger:   logger,
+		snippets: &models.SnippetModel{DB: db},
 	}
 
 	return app, nil

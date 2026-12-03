@@ -33,7 +33,7 @@ func (app *application) home(c *gin.Context) {
 func (app *application) snippetView(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil || id <= 0 {
-		http.NotFound(c.Writer, c.Request)
+		app.notFound(c)
 		return
 	}
 
@@ -41,7 +41,7 @@ func (app *application) snippetView(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, models.ErrNoRecord):
-			http.NotFound(c.Writer, c.Request)
+			app.notFound(c)
 		default:
 			app.serverError(c, err)
 		}

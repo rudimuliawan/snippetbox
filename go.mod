@@ -3,11 +3,8 @@ module github.com/rudimuliawan/snippetbox
 go 1.27.0
 
 require (
-	github.com/alexedwards/scs/mysqlstore v0.0.0-20261119174900-ed2e92329119
-	github.com/alexedwards/scs/v2 v2.9.0
 	github.com/gin-contrib/multitemplate v1.1.6
 	github.com/gin-gonic/gin v1.12.0
-	github.com/go-playground/form/v4 v4.5.1
 	github.com/go-sql-driver/mysql v1.10.2
 )
 

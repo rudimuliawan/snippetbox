@@ -9,6 +9,8 @@ import (
 func (app *application) router() (http.Handler, error) {
 	router := gin.New()
 
+	router.NoRoute(app.notFound)
+
 	renderer, err := newTemplateRenderer()
 	if err != nil {
 		return nil, err
